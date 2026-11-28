@@ -98,7 +98,7 @@ export function PricingPage() {
           const trial = plan.trial_days > 0 && !billing.data?.trial_used
           return (
             <Panel key={plan.code} title={`${plan.name} — ${price(plan)}`}>
-              {trial && <p className="text-sm font-medium text-blue-600">{plan.trial_days}-day free trial</p>}
+              {trial && <p className="text-sm font-bold text-primary">{plan.trial_days}-day free trial</p>}
               <ul className="list-disc pl-5 text-sm">
                 {plan.features.map((f) => (
                   <li key={f}>{f}</li>

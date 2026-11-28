@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { Bookmark, Scale } from 'lucide-react'
+import { Bookmark, ChevronDown, Scale } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Muted, Page, QueryState, Select } from '@/components/common'
 import { api, query } from '@/lib/api'
@@ -34,6 +33,56 @@ async function save(v: Vacancy) {
   }
 }
 
+const LOGO_TONES = ['bg-[#dfe8ff] text-[#1f3d91]', 'bg-[#d9f2ea] text-[#0d5c46]', 'bg-[#fde8cf] text-[#7a4200]', 'bg-[#f3e2fb] text-[#6b2191]']
+
+// CompanyLogo is a letter tile: the sources give no logos. The tone is stable per company.
+function CompanyLogo({ company }: { company: string }) {
+  const tone = LOGO_TONES[[...company].reduce((sum, c) => sum + c.charCodeAt(0), 0) % LOGO_TONES.length]
+  return (
+    <div aria-hidden className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] text-xl font-extrabold uppercase ${tone}`}>
+      {company.charAt(0) || '?'}
+    </div>
+  )
+}
+
+function Salary({ value }: { value: string }) {
+  if (!value) return <span className="text-sm font-semibold text-muted-foreground">Salary not listed</span>
+  return <span className="text-lg font-extrabold text-success">{value}</span>
+}
+
+function Skills({ skills }: { skills: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {skills.map((s) => (
+        <span key={s} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
+          {s}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+// Choice is a radio group: the catalog accepts one value per filter.
+function Choice({ legend, name, value, options, onChange }: {
+  legend: string
+  name: string
+  value: string
+  options: [string, string][]
+  onChange: (event: { target: { value: string } }) => void
+}) {
+  return (
+    <fieldset className="space-y-2.5">
+      <legend className="font-bold text-muted-foreground">{legend}</legend>
+      {[['', 'Any'], ...options].map(([key, label]) => (
+        <label key={key} className="flex items-center gap-2.5">
+          <input type="radio" name={name} value={key} checked={value === key} onChange={onChange} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 function Actions({ vacancy }: { vacancy: Vacancy }) {
   const { ids, toggle } = useCompareStore()
   const compared = ids.includes(vacancy.id)
@@ -59,6 +108,10 @@ export function VacanciesPage() {
   const [draft, setDraft] = useState(EMPTY)
   const [filters, setFilters] = useState(EMPTY)
   const sentinel = useRef<HTMLDivElement>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+
+  // The filter offers what the catalog really has.
+  const sources = useQuery({ queryKey: ['sources'], queryFn: () => api.get<{ items: { name: string }[] | null }>('/catalog/sources') })
 
   const result = useInfiniteQuery({
     queryKey: ['vacancies', filters],
@@ -92,69 +145,90 @@ export function VacanciesPage() {
   const items = result.data?.pages.flatMap((p) => p.items) ?? []
 
   return (
-    <Page title="Vacancies">
-      <form onSubmit={apply} className="space-y-4">
-        <div className="flex gap-2">
-          <Input placeholder="Search by keywords" value={draft.query} onChange={set('query')} />
-          <Button type="submit">Search Jobs</Button>
-        </div>
-        <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-          <aside className="space-y-3">
-            <Select aria-label="Source" value={draft.source} onChange={set('source')}>
-              <option value="">All sources</option>
-              <option value="dou.ua">DOU</option>
-              <option value="djinni.co">Djinni</option>
-            </Select>
-            <Input placeholder="Location" value={draft.location} onChange={set('location')} />
-            <Select aria-label="Work format" value={draft.work_format} onChange={set('work_format')}>
-              <option value="">Any format</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="office">Office</option>
-            </Select>
-            <Select aria-label="Experience" value={draft.experience} onChange={set('experience')}>
-              <option value="">Any experience</option>
-              <option value="junior">Junior</option>
-              <option value="middle">Middle</option>
-              <option value="senior">Senior</option>
-              <option value="lead">Lead</option>
-            </Select>
-            <Input placeholder="Skill, e.g. Go" value={draft.skill} onChange={set('skill')} />
-            <Button type="submit" variant="secondary" className="w-full">
+    <Page title="Find your next IT job">
+      <form id="vacancy-search" onSubmit={apply} className="flex flex-wrap gap-2.5 rounded-2xl border bg-card p-2">
+        <Input className="min-w-48 flex-1 border-0" placeholder="Search by keywords" value={draft.query} onChange={set('query')} />
+        <Button type="submit" className="flex-1 px-7 sm:flex-none">
+          Search Jobs
+        </Button>
+      </form>
+
+      <div className="grid items-start gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="space-y-5 rounded-2xl border bg-card p-5 text-sm">
+          <h2 className="hidden text-[15px] font-extrabold md:block">Filters</h2>
+          <button
+            type="button"
+            className="!mt-0 flex w-full items-center justify-between text-[15px] font-extrabold md:hidden"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            Filters <ChevronDown className={`h-5 w-5 ${filtersOpen ? 'rotate-180' : ''}`} />
+          </button>
+          <div className={`space-y-5 md:block ${filtersOpen ? '' : 'hidden'}`}>
+            <Choice
+              legend="Work format"
+              name="work_format"
+              value={draft.work_format}
+              onChange={set('work_format')}
+              options={[['remote', 'Remote'], ['hybrid', 'Hybrid'], ['office', 'Office']]}
+            />
+            <Choice
+              legend="Experience"
+              name="experience"
+              value={draft.experience}
+              onChange={set('experience')}
+              options={[['junior', 'Junior'], ['middle', 'Middle'], ['senior', 'Senior'], ['lead', 'Lead']]}
+            />
+            <label className="flex flex-col gap-1.5 font-bold text-muted-foreground">
+              Location
+              <Input form="vacancy-search" placeholder="Any city" value={draft.location} onChange={set('location')} />
+            </label>
+            <label className="flex flex-col gap-1.5 font-bold text-muted-foreground">
+              Skill
+              <Input form="vacancy-search" placeholder="e.g. Go" value={draft.skill} onChange={set('skill')} />
+            </label>
+            <label className="flex flex-col gap-1.5 font-bold text-muted-foreground">
+              Source
+              <Select value={draft.source} onChange={set('source')}>
+                <option value="">All sources</option>
+                {(sources.data?.items ?? []).map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <Button type="submit" form="vacancy-search" variant="secondary" className="w-full">
               Apply Filters
             </Button>
-          </aside>
+          </div>
+        </aside>
 
-          <section className="space-y-3">
-            <QueryState loading={result.isLoading} error={result.error} />
-            {result.data && <Muted>{result.data.pages[0].total} vacancies found</Muted>}
-            {items.map((v) => (
-              <Card key={v.id}>
-                <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div className="min-w-0 space-y-1">
-                    <h2 className="font-semibold">{v.title}</h2>
-                    <Muted>{[v.company, v.location, v.salary, v.source].filter(Boolean).join(' · ')}</Muted>
-                    <div className="flex flex-wrap gap-1">
-                      {v.skills.map((s) => (
-                        <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-xs">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Actions vacancy={v} />
-                    <Button asChild size="sm">
-                      <Link to={`/vacancies/${v.id}`}>View Details</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            <div ref={sentinel}>{hasNextPage && <Muted>Loading more intelligent matches...</Muted>}</div>
-          </section>
-        </div>
-      </form>
+        <section className="space-y-3.5">
+          <QueryState loading={result.isLoading} error={result.error} />
+          {result.data && <Muted>{result.data.pages[0].total} vacancies found</Muted>}
+          {items.map((v) => (
+            <article key={v.id} className="flex flex-wrap gap-4 rounded-2xl border bg-card p-5">
+              <CompanyLogo company={v.company} />
+              <div className="min-w-0 flex-1 basis-72 space-y-2">
+                <h2 className="text-lg font-bold">{v.title}</h2>
+                <Muted>{[v.company, v.location, v.source].filter(Boolean).join(' · ')}</Muted>
+                <Skills skills={v.skills} />
+              </div>
+              <div className="ml-auto flex flex-col items-end gap-3">
+                <Salary value={v.salary} />
+                <div className="flex gap-2">
+                  <Actions vacancy={v} />
+                  <Button asChild className="bg-foreground hover:bg-foreground/90">
+                    <Link to={`/vacancies/${v.id}`}>View Details</Link>
+                  </Button>
+                </div>
+              </div>
+            </article>
+          ))}
+          <div ref={sentinel}>{hasNextPage && <Muted>Loading more intelligent matches...</Muted>}</div>
+        </section>
+      </div>
     </Page>
   )
 }
@@ -180,28 +254,37 @@ export function VacancyPage() {
   }
   return (
     <Page title={vacancy.title}>
-      <Muted>{[vacancy.company, vacancy.location, vacancy.salary].filter(Boolean).join(' · ')}</Muted>
-      <div className="flex gap-2">
-        <Actions vacancy={vacancy} />
-        <Button asChild>
-          <a href={vacancy.link} target="_blank" rel="noopener noreferrer">
-            Open original
-          </a>
-        </Button>
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5">
+        <CompanyLogo company={vacancy.company} />
+        <div className="min-w-0 flex-1 basis-72 space-y-2">
+          <Muted>{[vacancy.company, vacancy.location, vacancy.source].filter(Boolean).join(' · ')}</Muted>
+          <Salary value={vacancy.salary} />
+          <Skills skills={vacancy.skills} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Actions vacancy={vacancy} />
+          <Button asChild>
+            <a href={vacancy.link} target="_blank" rel="noopener noreferrer">
+              Open original
+            </a>
+          </Button>
+        </div>
       </div>
-      {[
-        ['Description', vacancy.description],
-        ['Requirements', vacancy.requirements],
-        ['About the company', vacancy.about],
-      ].map(
-        ([title, text]) =>
-          text && (
-            <section key={title}>
-              <h2 className="mb-1 font-semibold">{title}</h2>
-              <p className="whitespace-pre-line text-sm">{text}</p>
-            </section>
-          ),
-      )}
+      <div className="space-y-6 rounded-2xl border bg-card p-6">
+        {[
+          ['Description', vacancy.description],
+          ['Requirements', vacancy.requirements],
+          ['About the company', vacancy.about],
+        ].map(
+          ([title, text]) =>
+            text && (
+              <section key={title} className="max-w-3xl">
+                <h2 className="mb-2 text-lg font-bold">{title}</h2>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed">{text}</p>
+              </section>
+            ),
+        )}
+      </div>
     </Page>
   )
 }
@@ -234,7 +317,7 @@ export function ComparePage() {
           <Button variant="outline" size="sm" onClick={clear}>
             Clear comparison
           </Button>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-2xl border bg-card p-3">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr>
