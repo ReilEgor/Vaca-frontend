@@ -1,36 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Bars } from '@/components/Bars'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Page, Panel, QueryState, Select } from '@/components/common'
 import { api, query } from '@/lib/api'
-import type { Group, TrendPoint } from '@/types'
+import { InsightCards } from '@/pages/analytics/InsightCards'
+import { SavedSkills } from '@/pages/analytics/SavedSkills'
+import { useAuthStore } from '@/store/auth.store'
+import type { Group, Insights, TrendPoint } from '@/types'
 
 const EMPTY = { skill: '', experience: '', location: '', months: '6' }
-
-// Bars is a single-series horizontal bar chart: one hue, the value printed next to each bar.
-function Bars({ rows, unit }: { rows: { label: string; value: number; note?: string }[]; unit: string }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
-  return (
-    <ul className="space-y-2">
-      {rows.map((r) => (
-        <li key={r.label} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-sm" title={r.note}>
-          <span className="truncate">{r.label}</span>
-          <span className="h-3">
-            <span className="block h-3 rounded-r bg-blue-600" style={{ width: `${(r.value / max) * 100}%` }} />
-          </span>
-          <span className="tabular-nums text-muted-foreground">
-            {r.value ? `${r.value.toLocaleString('en-US')} ${unit}` : 'no data'}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 export function AnalyticsPage() {
   const [draft, setDraft] = useState(EMPTY)
   const [filters, setFilters] = useState(EMPTY)
+  const user = useAuthStore((s) => s.user)
   const set = (key: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: event.target.value }))
 
@@ -38,13 +23,25 @@ export function AnalyticsPage() {
     queryKey: ['analytics', filters],
     queryFn: async () => {
       const load = <T,>(name: string) => api.get<{ items: T[] }>(`/analytics/${name}${query(filters)}`)
-      const [trend, demand, hubs, formats] = await Promise.all([
+      const [insights, trend, demand, hubs, formats] = await Promise.all([
+        api.get<Insights>(`/analytics/insights${query(filters)}`),
         load<TrendPoint>('salary-trend'),
         load<Group>('demand'),
         load<Group>('hubs'),
         load<Group>('formats'),
       ])
-      return { trend: trend.items ?? [], demand: demand.items ?? [], hubs: hubs.items ?? [], formats: formats.items ?? [] }
+      return {
+        insights: {
+          ...insights,
+          salary_growth: { ...insights.salary_growth, points: insights.salary_growth.points ?? [] },
+          market_leaders: insights.market_leaders ?? [],
+          trending: insights.trending ?? [],
+        },
+        trend: trend.items ?? [],
+        demand: demand.items ?? [],
+        hubs: hubs.items ?? [],
+        formats: formats.items ?? [],
+      }
     },
   })
   const data = result.data
@@ -60,7 +57,7 @@ export function AnalyticsPage() {
 
   return (
     <Page title="IT Market Analytics Dashboard">
-      <form onSubmit={apply} className="grid gap-2 md:grid-cols-5">
+      <form onSubmit={apply} className="grid gap-2 rounded-2xl border bg-card p-2 md:grid-cols-5">
         <Input placeholder="Tech Stack" value={draft.skill} onChange={set('skill')} />
         <Select aria-label="Experience" value={draft.experience} onChange={set('experience')}>
           <option value="">Any experience</option>
@@ -87,6 +84,33 @@ export function AnalyticsPage() {
             Reset filters
           </Button>
         </div>
+      )}
+      {data && <Muted>Statistics recalculated {new Date(data.insights.updated_at).toLocaleString()}.</Muted>}
+      {data && filters.location && data.hubs.length === 1 && (
+        <Panel title={`${data.hubs[0].name} in detail`}>
+          <p className="text-sm">
+            {data.hubs[0].vacancies} vacancies · median salary{' '}
+            {data.hubs[0].median_salary_usd ? `$${data.hubs[0].median_salary_usd.toLocaleString('en-US')}` : 'unknown'} (
+            {data.hubs[0].vacancies_with_salary} with a salary)
+          </p>
+          <p className="text-sm">
+            <span className="font-bold">Top technologies:</span> {data.demand.slice(0, 5).map((g) => g.name).join(', ') || '—'}
+          </p>
+          <p className="text-sm">
+            <span className="font-bold">Hiring the most:</span>{' '}
+            {data.insights.market_leaders.slice(0, 5).map((g) => `${g.name} (${g.vacancies})`).join(', ') || '—'}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setDraft((d) => ({ ...d, location: '' }))
+              setFilters((f) => ({ ...f, location: '' }))
+            }}
+          >
+            Show all cities
+          </Button>
+        </Panel>
       )}
       {data && data.trend.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -132,6 +156,8 @@ export function AnalyticsPage() {
           </Panel>
         </div>
       )}
+      {data && data.trend.length > 0 && <InsightCards key={JSON.stringify(filters)} insights={data.insights} />}
+      {user && <SavedSkills />}
     </Page>
   )
 }

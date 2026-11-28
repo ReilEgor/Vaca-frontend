@@ -4,31 +4,32 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 228 33% 97%;
+    --foreground: 232 35% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 232 35% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
+    --popover-foreground: 232 35% 13%;
+    --primary: 235 57% 49%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 231 30% 95%;
+    --secondary-foreground: 232 35% 13%;
+    --muted: 231 30% 95%;
+    --muted-foreground: 231 14% 40%;
+    --accent: 233 74% 96%;
+    --accent-foreground: 236 63% 36%;
+    --success: 156 75% 24%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 229 24% 91%;
+    --input: 228 26% 85%;
+    --ring: 235 57% 49%;
+    --chart-1: 235 57% 49%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem
+    --radius: 0.75rem
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -55,5 +56,18 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-4 w-4 accent-primary;
   }
 }

@@ -116,12 +116,24 @@ export interface Group {
   name: string
   median_salary_usd: number
   vacancies: number
+  vacancies_with_salary: number
 }
 
 export interface TrendPoint {
   month: string
   median_salary_usd: number
   vacancies: number
+}
+
+export interface Insights {
+  salary_growth: {
+    points: (TrendPoint & { vacancies_with_salary: number })[]
+    change_percent: number | null
+    forecast: { month: string; median_salary_usd: number } | null
+  }
+  market_leaders: Group[]
+  trending: { name: string; current: number; previous: number }[]
+  updated_at: string
 }
 
 export interface ScrapeRun {

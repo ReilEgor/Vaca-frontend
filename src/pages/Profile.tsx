@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Muted, Page, Panel, QueryState, Select } from '@/components/common'
+import { Muted, Page, Panel, QueryState, Select, SideNavLayout } from '@/components/common'
 import { CardForm } from '@/pages/Pricing'
 import { api } from '@/lib/api'
 import { changePassword, logout } from '@/lib/auth'
@@ -327,29 +327,15 @@ const SECTIONS = [
 export function ProfilePage() {
   return (
     <Page title="My account">
-      <div className="grid gap-6 md:grid-cols-[200px_1fr]">
-        <nav className="flex flex-col gap-1">
-          {SECTIONS.map(([path, label]) => (
-            <NavLink
-              key={label}
-              end
-              to={path ? `/profile/${path}` : '/profile'}
-              className={({ isActive }) => `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-secondary font-medium' : ''}`}
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="space-y-4">
-          <Routes>
-            <Route index element={<Account />} />
-            <Route path="notifications" element={<Notifications />} />
-            <Route path="saved" element={<Library kind="saved" title="Saved Jobs" />} />
-            <Route path="history" element={<Library kind="history" title="View History" />} />
-            <Route path="billing" element={<Payments />} />
-          </Routes>
-        </div>
-      </div>
+      <SideNavLayout links={SECTIONS.map(([path, label]) => ({ to: path ? `/profile/${path}` : '/profile', label, end: true }))}>
+        <Routes>
+          <Route index element={<Account />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="saved" element={<Library kind="saved" title="Saved Jobs" />} />
+          <Route path="history" element={<Library kind="history" title="View History" />} />
+          <Route path="billing" element={<Payments />} />
+        </Routes>
+      </SideNavLayout>
     </Page>
   )
 }
