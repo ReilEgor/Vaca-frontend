@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Page, Panel, QueryState, Select, SideNavLayout } from '@/components/common'
 import { CardForm } from '@/pages/Pricing'
+import { goToCheckout, useCheckoutReturn, useProvider } from '@/lib/checkout'
 import { api } from '@/lib/api'
 import { changePassword, logout } from '@/lib/auth'
 import { queryClient } from '@/lib/query-client'
@@ -58,7 +59,14 @@ function SettingsForm({ profile }: { profile: Profile }) {
     <form onSubmit={submit} className="space-y-2">
       <Input aria-label="Display name" placeholder="Display name" value={form.display_name} onChange={set('display_name')} />
       <Input placeholder="Tech stack, comma separated" value={form.stack} onChange={set('stack')} />
-      <Input placeholder="Experience" value={form.experience} onChange={set('experience')} />
+      <Select aria-label="Experience" value={form.experience.toLowerCase()} onChange={set('experience')}>
+        <option value="">Experience: not set</option>
+        {['junior', 'middle', 'senior', 'lead'].map((level) => (
+          <option key={level} value={level}>
+            {level[0].toUpperCase() + level.slice(1)}
+          </option>
+        ))}
+      </Select>
       <Input placeholder="Location" value={form.location} onChange={set('location')} />
       <Input type="number" min={0} placeholder="Expected salary, USD" value={form.expected_salary} onChange={set('expected_salary')} />
       <Button type="submit">Save</Button>
@@ -259,10 +267,13 @@ function Payments() {
   const methods = useQuery({ queryKey: ['methods'], queryFn: () => api.get<{ items: PaymentMethod[] }>('/billing/payment-methods') })
   const transactions = useQuery({ queryKey: ['transactions'], queryFn: () => api.get<List<Transaction>>('/billing/transactions') })
   const action = useAction('billing', 'methods', 'profile')
+  const provider = useProvider(true)
+  const returned = useCheckoutReturn()
   const b = billing.data
 
   return (
     <>
+      {returned && <Panel title="Payment">{returned}</Panel>}
       <Panel title="Subscription">
         <QueryState loading={billing.isLoading} error={billing.error} />
         {b && (
@@ -281,7 +292,7 @@ function Payments() {
         {methods.data?.items.map((m) => (
           <div key={m.id} className="flex items-center justify-between text-sm">
             <span>
-              {m.brand} •••• {m.last4} ({m.exp_month}/{m.exp_year}) {m.is_default && '· default'}
+              {m.brand} •••• {m.last4} {m.exp_month > 0 && `(${m.exp_month}/${m.exp_year})`} {m.is_default && '· default'}
             </span>
             <span className="flex gap-1">
               {!m.is_default && (
@@ -295,7 +306,13 @@ function Payments() {
             </span>
           </div>
         ))}
-        <CardForm onAdded={() => toast.success('Card added')} />
+        {provider.data === 'liqpay' && (
+          <>
+            <Muted>The card is entered on the LiqPay page. $1 is blocked to check it and released at once.</Muted>
+            <Button onClick={() => action.mutate(() => goToCheckout({}))}>Add card with LiqPay</Button>
+          </>
+        )}
+        {provider.data === 'sandbox' && <CardForm onAdded={() => toast.success('Card added')} />}
       </Panel>
       <Panel title="Transactions">
         {transactions.data?.items.length === 0 && <Muted>No transactions.</Muted>}

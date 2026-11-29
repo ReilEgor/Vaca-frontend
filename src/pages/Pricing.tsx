@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Muted, Page, Panel, QueryState } from '@/components/common'
 import { api } from '@/lib/api'
 import { login } from '@/lib/auth'
+import { goToCheckout, useProvider } from '@/lib/checkout'
 import { queryClient } from '@/lib/query-client'
 import { useAuthStore } from '@/store/auth.store'
 import type { Billing, PaymentMethod, Plan } from '@/types'
@@ -71,6 +72,9 @@ export function PricingPage() {
     queryFn: () => api.get<{ items: PaymentMethod[] }>('/billing/payment-methods'),
   })
 
+  const provider = useProvider(!!user)
+  const checkout = useMutation({ mutationFn: goToCheckout, onError: (error: Error) => toast.error(error.message) })
+
   const subscribe = useMutation({
     mutationFn: (choice: { plan: string; trial: boolean }) => api.post('/billing/subscription', choice),
     onSuccess: async () => {
@@ -83,8 +87,11 @@ export function PricingPage() {
 
   const choose = (plan: string, trial: boolean) => {
     if (!user) return void login()
-    // A paid plan needs a payment method first.
-    if (!methods.data?.items.length) return setPending({ plan, trial })
+    const paid = !!plans.data?.items.find((p) => p.code === plan)?.price_cents
+    const hosted = provider.data === 'liqpay'
+    // A paid plan needs a payment method first: on the LiqPay page, or in the sandbox form.
+    const hasCard = methods.data?.items.some((m) => m.is_default && (!hosted || m.hosted))
+    if (paid && !hasCard) return hosted ? checkout.mutate({ plan, trial }) : setPending({ plan, trial })
     subscribe.mutate({ plan, trial })
   }
   const current = billing.data?.plan ?? 'default'
@@ -104,7 +111,7 @@ export function PricingPage() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <Button disabled={isCurrent || subscribe.isPending} onClick={() => choose(plan.code, trial)}>
+              <Button disabled={isCurrent || subscribe.isPending || checkout.isPending || (!!user && provider.isLoading)} onClick={() => choose(plan.code, trial)}>
                 {isCurrent ? 'Current Plan' : trial ? 'Start Free Trial' : plan.price_cents ? 'Subscribe' : 'Switch to Default'}
               </Button>
             </Panel>
