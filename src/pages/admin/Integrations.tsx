@@ -88,13 +88,14 @@ function GatewayForm({ settings }: { settings: GatewaySettings }) {
         <Field label="Provider">
           <Select value={form.provider} onChange={(e) => setForm((f) => ({ ...f, provider: e.target.value }))}>
             <option value="sandbox">Sandbox (no money is moved)</option>
+            <option value="liqpay">LiqPay</option>
           </Select>
         </Field>
-        <Field label="Merchant ID">
+        <Field label={form.provider === 'liqpay' ? 'Public key' : 'Merchant ID'}>
           <Input value={form.merchant_id} onChange={(e) => setForm((f) => ({ ...f, merchant_id: e.target.value }))} />
         </Field>
       </div>
-      <Field label="New secret key">
+      <Field label={form.provider === 'liqpay' ? 'New private key' : 'New secret key'}>
         <Input
           type="password"
           autoComplete="off"
@@ -103,6 +104,7 @@ function GatewayForm({ settings }: { settings: GatewaySettings }) {
           onChange={(e) => setForm((f) => ({ ...f, secret_key: e.target.value }))}
         />
       </Field>
+      {form.provider === 'liqpay' && <Muted>Test keys of LiqPay start with sandbox_ and move no money.</Muted>}
       <Button type="submit" disabled={action.isPending}>
         Save gateway
       </Button>

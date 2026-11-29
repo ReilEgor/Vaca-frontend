@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Page, QueryState, Select } from '@/components/common'
 import { api, query } from '@/lib/api'
+import { useMatchParams } from '@/lib/match'
+import { Match, MatchDetails } from '@/components/match'
 import { queryClient } from '@/lib/query-client'
 import { MAX_COMPARED, useCompareStore } from '@/store/compare.store'
 import type { List, Vacancy, VacancyRef } from '@/types'
@@ -113,11 +115,16 @@ export function VacanciesPage() {
   // The filter offers what the catalog really has.
   const sources = useQuery({ queryKey: ['sources'], queryFn: () => api.get<{ items: { name: string }[] | null }>('/catalog/sources') })
 
+  const mine = useMatchParams()
+  const [order, setOrder] = useState<'match' | 'newest'>('match')
+  const sort = mine.filled && order === 'match' ? 'match' : ''
+
   const result = useInfiniteQuery({
-    queryKey: ['vacancies', filters],
+    queryKey: ['vacancies', filters, mine.params, sort],
+    enabled: !mine.loading,
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      api.get<List<Vacancy>>(`/catalog/vacancies${query({ ...filters, limit: PAGE_SIZE, offset: pageParam })}`),
+      api.get<List<Vacancy>>(`/catalog/vacancies${query({ ...filters, ...mine.params, sort, limit: PAGE_SIZE, offset: pageParam })}`),
     getNextPageParam: (last, pages) => {
       const loaded = pages.length * PAGE_SIZE
       return loaded < last.total && last.items.length > 0 ? loaded : undefined
@@ -205,8 +212,24 @@ export function VacanciesPage() {
         </aside>
 
         <section className="space-y-3.5">
-          <QueryState loading={result.isLoading} error={result.error} />
-          {result.data && <Muted>{result.data.pages[0].total} vacancies found</Muted>}
+          <QueryState loading={mine.loading || result.isLoading} error={result.error} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {result.data && <Muted>{result.data.pages[0].total} vacancies found</Muted>}
+            {mine.filled && (
+              <Select aria-label="Sort" value={order} onChange={(e) => setOrder(e.target.value as 'match' | 'newest')}>
+                <option value="match">Best match for you</option>
+                <option value="newest">Newest first</option>
+              </Select>
+            )}
+          </div>
+          {!mine.loading && !mine.filled && (
+            <Muted>
+              <Link className="underline" to="/profile">
+                Fill in your profile
+              </Link>{' '}
+              to see how well each vacancy matches you.
+            </Muted>
+          )}
           {items.map((v) => (
             <article key={v.id} className="flex flex-wrap gap-4 rounded-2xl border bg-card p-5">
               <CompanyLogo company={v.company} />
@@ -214,8 +237,10 @@ export function VacanciesPage() {
                 <h2 className="text-lg font-bold">{v.title}</h2>
                 <Muted>{[v.company, v.location, v.source].filter(Boolean).join(' · ')}</Muted>
                 <Skills skills={v.skills} />
+                <MatchDetails match={v.match} />
               </div>
               <div className="ml-auto flex flex-col items-end gap-3">
+                <Match match={v.match} />
                 <Salary value={v.salary} />
                 <div className="flex gap-2">
                   <Actions vacancy={v} />
@@ -235,15 +260,23 @@ export function VacanciesPage() {
 
 export function VacancyPage() {
   const { id } = useParams()
-  const result = useQuery({ queryKey: ['vacancy', id], queryFn: () => api.get<Vacancy>(`/catalog/vacancies/${id}`) })
+  const mine = useMatchParams()
+  const result = useQuery({
+    queryKey: ['vacancy', id, mine.params],
+    enabled: !mine.loading,
+    queryFn: () => api.get<Vacancy>(`/catalog/vacancies/${id}${query(mine.params)}`),
+  })
   const vacancy = result.data
 
   // Every opened vacancy goes to the view history.
+  const opened = vacancy?.id
   useEffect(() => {
     if (vacancy) {
       api.post('/users/me/history', toRef(vacancy)).catch(() => undefined)
     }
-  }, [vacancy])
+    // once per opened vacancy, not on every refetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened])
 
   if (!vacancy) {
     return (
@@ -260,6 +293,8 @@ export function VacancyPage() {
           <Muted>{[vacancy.company, vacancy.location, vacancy.source].filter(Boolean).join(' · ')}</Muted>
           <Salary value={vacancy.salary} />
           <Skills skills={vacancy.skills} />
+          <Match match={vacancy.match} />
+          <MatchDetails match={vacancy.match} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Actions vacancy={vacancy} />
@@ -291,14 +326,17 @@ export function VacancyPage() {
 
 export function ComparePage() {
   const { ids, toggle, clear } = useCompareStore()
+  const mine = useMatchParams()
   const results = useQueries({
     queries: ids.map((id) => ({
-      queryKey: ['vacancy', String(id)],
-      queryFn: () => api.get<Vacancy>(`/catalog/vacancies/${id}`),
+      queryKey: ['vacancy', String(id), mine.params],
+      enabled: !mine.loading,
+      queryFn: () => api.get<Vacancy>(`/catalog/vacancies/${id}${query(mine.params)}`),
     })),
   })
   const vacancies = results.flatMap((r) => (r.data ? [r.data] : []))
   const rows: [string, (v: Vacancy) => string][] = [
+    ['Match', (v) => (v.match ? `${v.match.percent}%` : '')],
     ['Company', (v) => v.company],
     ['Salary', (v) => v.salary],
     ['Location', (v) => v.location],
