@@ -39,6 +39,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
     experience: profile.experience,
     location: profile.location,
     expected_salary: String(profile.expected_salary || ''),
+    work_format: profile.work_format ?? '',
   })
   const action = useAction('profile')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
@@ -52,6 +53,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
         experience: form.experience,
         location: form.location,
         expected_salary: Number(form.expected_salary) || 0,
+        work_format: form.work_format,
       })
       toast.success('Profile saved')
     })
@@ -69,6 +71,12 @@ function SettingsForm({ profile }: { profile: Profile }) {
         ))}
       </Select>
       <Input placeholder="Location" value={form.location} onChange={set('location')} />
+      <Select aria-label="Work format" value={form.work_format} onChange={set('work_format')}>
+        <option value="">Work format: any</option>
+        <option value="remote">Remote</option>
+        <option value="hybrid">Hybrid</option>
+        <option value="office">Office</option>
+      </Select>
       <Input type="number" min={0} placeholder="Expected salary, USD" value={form.expected_salary} onChange={set('expected_salary')} />
       <Button type="submit">Save</Button>
     </form>

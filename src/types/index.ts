@@ -51,6 +51,7 @@ export interface Profile {
   experience: string
   location: string
   expected_salary: number
+  work_format: '' | 'remote' | 'hybrid' | 'office'
   telegram_linked: boolean
 }
 

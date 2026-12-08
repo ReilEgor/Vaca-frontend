@@ -12,6 +12,7 @@ export function useMatchParams() {
     my_level: p?.experience ?? '',
     my_city: p?.location ?? '',
     my_salary: p?.expected_salary || '',
+    my_format: p?.work_format ?? '',
   }
   return { params, filled: Object.values(params).some(Boolean), loading: profile.isLoading }
 }
