@@ -30,6 +30,12 @@ export async function goToCheckout(choice: { plan?: string; trial?: boolean }) {
   form.method = 'POST'
   form.action = checkout.url
   form.acceptCharset = 'utf-8'
+  // LiqPay does not load its card form for a checkout posted with Origin: https://localhost. With no
+  // referrer the browser sends Origin: null, which it accepts. The page is left right after.
+  const policy = document.createElement('meta')
+  policy.name = 'referrer'
+  policy.content = 'no-referrer'
+  document.head.append(policy)
   for (const name of ['data', 'signature'] as const) {
     const input = document.createElement('input')
     input.type = 'hidden'
