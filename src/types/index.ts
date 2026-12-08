@@ -27,7 +27,7 @@ export interface Vacancy {
   work_format: string
   skills: string[]
   created_at: string
-  match?: { percent: number; matched_skills: string[]; missing_skills: string[] }
+  match?: { percent: number | null; matched_skills: string[]; missing_skills: string[] }
 }
 
 export interface VacancyRef {
@@ -102,6 +102,7 @@ export interface PaymentMethod {
   exp_year: number
   is_default: boolean
   hosted: boolean
+  label: string
 }
 
 export interface Transaction {
@@ -112,6 +113,8 @@ export interface Transaction {
   amount_cents: number
   currency: string
   created_at: string
+  // how much of a charge was returned
+  refunded_cents?: number
 }
 
 export interface Group {

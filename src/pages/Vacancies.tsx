@@ -9,6 +9,7 @@ import { Muted, Page, QueryState, Select } from '@/components/common'
 import { api, query } from '@/lib/api'
 import { useMatchParams } from '@/lib/match'
 import { Match, MatchDetails } from '@/components/match'
+import { Pagination } from '@/components/pagination'
 import { queryClient } from '@/lib/query-client'
 import { MAX_COMPARED, useCompareStore } from '@/store/compare.store'
 import type { List, Vacancy, VacancyRef } from '@/types'
@@ -118,16 +119,18 @@ export function VacanciesPage() {
   const mine = useMatchParams()
   const [order, setOrder] = useState<'match' | 'newest'>('match')
   const sort = mine.filled && order === 'match' ? 'match' : ''
+  // The page the list starts from; scrolling appends the following ones.
+  const [page, setPage] = useState(1)
 
   const result = useInfiniteQuery({
-    queryKey: ['vacancies', filters, mine.params, sort],
+    queryKey: ['vacancies', filters, mine.params, sort, page],
     enabled: !mine.loading,
-    initialPageParam: 0,
+    initialPageParam: (page - 1) * PAGE_SIZE,
     queryFn: ({ pageParam }) =>
       api.get<List<Vacancy>>(`/catalog/vacancies${query({ ...filters, ...mine.params, sort, limit: PAGE_SIZE, offset: pageParam })}`),
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.length * PAGE_SIZE
-      return loaded < last.total && last.items.length > 0 ? loaded : undefined
+    getNextPageParam: (last, _pages, offset) => {
+      const next = offset + PAGE_SIZE
+      return next < last.total && last.items.length > 0 ? next : undefined
     },
   })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = result
@@ -148,8 +151,36 @@ export function VacanciesPage() {
   const apply = (event: FormEvent) => {
     event.preventDefault()
     setFilters(draft)
+    setPage(1)
+    setVisible(1)
   }
-  const items = result.data?.pages.flatMap((p) => p.items) ?? []
+  const pageCount = Math.ceil((result.data?.pages[0].total ?? 0) / PAGE_SIZE)
+  const loaded = result.data?.pages.length ?? 0
+
+  // The page on the screen is the one whose results cross the middle of the window, in both directions.
+  const list = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(1)
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setVisible(Number((entry.target as HTMLElement).dataset.page))
+        }
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    )
+    for (const block of list.current?.children ?? []) observer.observe(block)
+    return () => observer.disconnect()
+  }, [loaded, page])
+
+  // A page that is already on the screen is scrolled to; another one becomes the start of the list.
+  const openPage = (next: number) => {
+    const block = list.current?.querySelector(`[data-page="${next}"]`)
+    if (block) return block.scrollIntoView({ behavior: 'smooth' })
+    setPage(next)
+    setVisible(next)
+    window.scrollTo({ top: 0 })
+  }
 
   return (
     <Page title="Find your next IT job">
@@ -216,7 +247,15 @@ export function VacanciesPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             {result.data && <Muted>{result.data.pages[0].total} vacancies found</Muted>}
             {mine.filled && (
-              <Select aria-label="Sort" value={order} onChange={(e) => setOrder(e.target.value as 'match' | 'newest')}>
+              <Select
+                aria-label="Sort"
+                value={order}
+                onChange={(e) => {
+                  setOrder(e.target.value as 'match' | 'newest')
+                  setPage(1)
+                  setVisible(1)
+                }}
+              >
                 <option value="match">Best match for you</option>
                 <option value="newest">Newest first</option>
               </Select>
@@ -230,28 +269,35 @@ export function VacanciesPage() {
               to see how well each vacancy matches you.
             </Muted>
           )}
-          {items.map((v) => (
-            <article key={v.id} className="flex flex-wrap gap-4 rounded-2xl border bg-card p-5">
-              <CompanyLogo company={v.company} />
-              <div className="min-w-0 flex-1 basis-72 space-y-2">
-                <h2 className="text-lg font-bold">{v.title}</h2>
-                <Muted>{[v.company, v.location, v.source].filter(Boolean).join(' · ')}</Muted>
-                <Skills skills={v.skills} />
-                <MatchDetails match={v.match} />
+          <div ref={list} className="space-y-3.5">
+            {result.data?.pages.map((chunk, i) => (
+              <div key={page + i} data-page={page + i} className="scroll-mt-20 space-y-3.5">
+                {chunk.items.map((v) => (
+                  <article key={v.id} className="flex flex-wrap gap-4 rounded-2xl border bg-card p-5">
+                    <CompanyLogo company={v.company} />
+                    <div className="min-w-0 flex-1 basis-72 space-y-2">
+                      <h2 className="text-lg font-bold">{v.title}</h2>
+                      <Muted>{[v.company, v.location, v.source].filter(Boolean).join(' · ')}</Muted>
+                      <Skills skills={v.skills} />
+                      <MatchDetails match={v.match} />
+                    </div>
+                    <div className="ml-auto flex flex-col items-end gap-3">
+                      <Match match={v.match} />
+                      <Salary value={v.salary} />
+                      <div className="flex gap-2">
+                        <Actions vacancy={v} />
+                        <Button asChild className="bg-foreground hover:bg-foreground/90">
+                          <Link to={`/vacancies/${v.id}`}>View Details</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
-              <div className="ml-auto flex flex-col items-end gap-3">
-                <Match match={v.match} />
-                <Salary value={v.salary} />
-                <div className="flex gap-2">
-                  <Actions vacancy={v} />
-                  <Button asChild className="bg-foreground hover:bg-foreground/90">
-                    <Link to={`/vacancies/${v.id}`}>View Details</Link>
-                  </Button>
-                </div>
-              </div>
-            </article>
-          ))}
+            ))}
+          </div>
           <div ref={sentinel}>{hasNextPage && <Muted>Loading more intelligent matches...</Muted>}</div>
+          <Pagination current={visible} total={pageCount} onSelect={openPage} />
         </section>
       </div>
     </Page>
@@ -336,7 +382,7 @@ export function ComparePage() {
   })
   const vacancies = results.flatMap((r) => (r.data ? [r.data] : []))
   const rows: [string, (v: Vacancy) => string][] = [
-    ['Match', (v) => (v.match ? `${v.match.percent}%` : '')],
+    ['Match', (v) => (!v.match ? '' : v.match.percent === null ? 'Not enough data' : `${v.match.percent}%`)],
     ['Company', (v) => v.company],
     ['Salary', (v) => v.salary],
     ['Location', (v) => v.location],

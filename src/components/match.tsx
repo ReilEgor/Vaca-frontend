@@ -9,6 +9,10 @@ const tone = (percent: number) => {
 // Match is the percentage indicator of how well a vacancy suits the profile.
 export function Match({ match }: { match: Vacancy['match'] }) {
   if (!match) return null
+  // The vacancy names no technologies to compare with the profile.
+  if (match.percent === null) {
+    return <span className="w-fit rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground">Not enough data to compare</span>
+  }
   return <span className={`w-fit rounded-full px-3 py-1 text-sm font-extrabold ${tone(match.percent)}`}>{match.percent}% match</span>
 }
 
