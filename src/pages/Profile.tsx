@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Page, Panel, QueryState, Select, SideNavLayout } from '@/components/common'
 import { CardForm } from '@/pages/Pricing'
+import { EditMethod } from '@/components/payment-method'
 import { goToCheckout, useCheckoutReturn, useProvider } from '@/lib/checkout'
 import { api } from '@/lib/api'
 import { changePassword, logout } from '@/lib/auth'
@@ -269,6 +270,7 @@ function Payments() {
   const action = useAction('billing', 'methods', 'profile')
   const provider = useProvider(true)
   const returned = useCheckoutReturn()
+  const [editing, setEditing] = useState<number>()
   const b = billing.data
 
   return (
@@ -289,9 +291,12 @@ function Payments() {
         )}
       </Panel>
       <Panel title="Payment methods">
-        {methods.data?.items.map((m) => (
+        {methods.data?.items.map((m) => editing === m.id ? (
+          <EditMethod key={m.id} method={m} onClose={() => setEditing(undefined)} />
+        ) : (
           <div key={m.id} className="flex items-center justify-between text-sm">
             <span>
+              {m.label && <strong>{m.label} · </strong>}
               {m.brand} •••• {m.last4} {m.exp_month > 0 && `(${m.exp_month}/${m.exp_year})`} {m.is_default && '· default'}
             </span>
             <span className="flex gap-1">
@@ -300,6 +305,9 @@ function Payments() {
                   Make default
                 </Button>
               )}
+              <Button size="sm" variant="ghost" onClick={() => setEditing(m.id)}>
+                Edit
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => action.mutate(() => api.delete(`/billing/payment-methods/${m.id}`))}>
                 Delete
               </Button>
@@ -320,6 +328,7 @@ function Payments() {
           <div key={t.id} className="flex items-center justify-between text-sm">
             <span>
               {new Date(t.created_at).toLocaleDateString()} · {t.kind} · {(t.amount_cents / 100).toFixed(2)} {t.currency} · {t.status}
+              {!!t.refunded_cents && ` · refunded ${(t.refunded_cents / 100).toFixed(2)} ${t.currency}`}
             </span>
             {t.status === 'succeeded' && (
               <Button size="sm" variant="outline" onClick={() => action.mutate(() => api.download(`/billing/transactions/${t.id}/receipt`, `receipt-${t.id}.txt`))}>

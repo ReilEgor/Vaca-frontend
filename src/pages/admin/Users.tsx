@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Panel, QueryState, Select } from '@/components/common'
 import { NewManager } from '@/pages/admin/NewManager'
+import { RefundForm } from '@/pages/admin/RefundForm'
 import { Pager, Table } from '@/pages/admin/shared'
 import { dateTime, money, useAdminAction } from '@/pages/admin/utils'
 import { api, query } from '@/lib/api'
@@ -113,20 +114,19 @@ function UserDetails({ user, onClose }: { user: Profile; onClose: () => void }) 
           rows={transactions.data.items.map((t) => [
             dateTime(t.created_at),
             t.kind,
-            money(t.amount_cents, t.currency),
+            t.refunded_cents ? `${money(t.amount_cents, t.currency)} (refunded ${money(t.refunded_cents, t.currency)})` : money(t.amount_cents, t.currency),
             t.status,
-            t.kind === 'charge' && t.status === 'succeeded' ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (window.confirm(`Refund ${money(t.amount_cents, t.currency)}?`)) {
-                    action.mutate({ run: () => api.post(`/billing/manage/transactions/${t.id}/refund`), done: 'Refunded' })
-                  }
-                }}
-              >
-                Refund
-              </Button>
+            t.kind === 'charge' && t.status === 'succeeded' && t.amount_cents > (t.refunded_cents ?? 0) ? (
+              <RefundForm
+                // the amount starts from what is left after every refund
+                key={`${t.id}-${t.refunded_cents ?? 0}`}
+                left={t.amount_cents - (t.refunded_cents ?? 0)}
+                currency={t.currency}
+                disabled={action.isPending}
+                onRefund={(cents) =>
+                  action.mutate({ run: () => api.post(`/billing/manage/transactions/${t.id}/refund`, { amount_cents: cents }), done: 'Refunded' })
+                }
+              />
             ) : null,
           ])}
         />
