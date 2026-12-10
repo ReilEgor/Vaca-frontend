@@ -2,11 +2,11 @@ import type { ReactNode, TextareaHTMLAttributes } from 'react'
 import { Button } from '@/components/ui/button'
 import { Muted } from '@/components/common'
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea(props: Readonly<TextareaHTMLAttributes<HTMLTextAreaElement>>) {
   return <textarea {...props} className="min-h-24 w-full rounded-[10px] border border-input bg-card px-3 py-2 text-sm" />
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <label className="block space-y-1 text-sm">
       <span className="font-medium">{label}</span>
@@ -15,7 +15,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-export function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) {
+export function Table({ head, rows, empty }: Readonly<{ head: string[]; rows: ReactNode[][]; empty: string }>) {
   if (rows.length === 0) return <Muted>{empty}</Muted>
   return (
     <div className="overflow-x-auto">
@@ -33,7 +33,7 @@ export function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[]
           {rows.map((row, i) => (
             <tr key={i} className="border-t align-top">
               {row.map((cell, j) => (
-                <td key={j} className="py-2 pr-4">
+                <td key={head[j]} className="py-2 pr-4">
                   {cell}
                 </td>
               ))}
@@ -45,7 +45,7 @@ export function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[]
   )
 }
 
-export function Pager({ offset, size, total, onChange }: { offset: number; size: number; total: number; onChange: (offset: number) => void }) {
+export function Pager({ offset, size, total, onChange }: Readonly<{ offset: number; size: number; total: number; onChange: (offset: number) => void }>) {
   if (total <= size) return null
   return (
     <div className="flex items-center gap-2 text-sm">

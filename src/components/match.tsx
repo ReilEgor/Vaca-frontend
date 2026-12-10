@@ -7,7 +7,7 @@ const tone = (percent: number) => {
 }
 
 // Match is the percentage indicator of how well a vacancy suits the profile.
-export function Match({ match }: { match: Vacancy['match'] }) {
+export function Match({ match }: Readonly<{ match: Vacancy['match'] }>) {
   if (!match) return null
   // The vacancy names no technologies to compare with the profile.
   if (match.percent === null) {
@@ -17,7 +17,7 @@ export function Match({ match }: { match: Vacancy['match'] }) {
 }
 
 // MatchDetails explains the percentage with the technologies.
-export function MatchDetails({ match }: { match: Vacancy['match'] }) {
+export function MatchDetails({ match }: Readonly<{ match: Vacancy['match'] }>) {
   if (!match || (!match.matched_skills.length && !match.missing_skills.length)) return null
   return (
     <p className="text-xs text-muted-foreground">

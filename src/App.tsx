@@ -64,7 +64,7 @@ function Navigation() {
 }
 
 // Protected sends a guest to the login page and returns them afterwards.
-function Protected({ children, staff = false }: { children: ReactNode; staff?: boolean }) {
+function Protected({ children, staff = false }: Readonly<{ children: ReactNode; staff?: boolean }>) {
   const user = useAuthStore((s) => s.user)
   useEffect(() => {
     if (!user) void login()

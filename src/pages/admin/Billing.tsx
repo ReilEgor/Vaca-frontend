@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,7 +20,7 @@ const NEW_PLAN: FullPlan = {
   active: true,
 }
 
-function PlanForm({ plan, isNew, onClose }: { plan: FullPlan; isNew: boolean; onClose: () => void }) {
+function PlanForm({ plan, isNew, onClose }: Readonly<{ plan: FullPlan; isNew: boolean; onClose: () => void }>) {
   const [form, setForm] = useState({
     ...plan,
     price: (plan.price_cents / 100).toString(),
@@ -29,7 +29,7 @@ function PlanForm({ plan, isNew, onClose }: { plan: FullPlan; isNew: boolean; on
   const action = useAdminAction('admin-plans', 'plans')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     const body: FullPlan = {
       code: form.code,
@@ -76,7 +76,7 @@ function PlanForm({ plan, isNew, onClose }: { plan: FullPlan; isNew: boolean; on
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />
-          Offered to users
+          <span>Offered to users</span>
         </label>
         <div className="flex gap-2 md:col-span-2">
           <Button type="submit">Save plan</Button>
@@ -95,6 +95,7 @@ export function BillingSection() {
   const stats = useQuery({ queryKey: ['admin-finance'], queryFn: () => api.get<FinanceStats>('/billing/admin/stats') })
   const plans = useQuery({ queryKey: ['admin-plans'], queryFn: () => api.get<{ items: FullPlan[] }>('/billing/admin/plans') })
   const live = Object.entries(stats.data?.live_subscriptions_by_plan ?? {})
+  const liveText = live.map(([plan, n]) => `${plan} ${n}`).join(', ')
 
   return (
     <>
@@ -103,7 +104,7 @@ export function BillingSection() {
         {stats.data && (
           <Muted>
             Charged {money(stats.data.charged_cents)} · refunded {money(stats.data.refunded_cents)} · failed charges {stats.data.failed_charges}
-            {live.length > 0 && ` · live subscriptions: ${live.map(([plan, n]) => `${plan} ${n}`).join(', ')}`}
+            {live.length > 0 && ` · live subscriptions: ${liveText}`}
           </Muted>
         )}
       </Panel>
@@ -119,7 +120,7 @@ export function BillingSection() {
               money(p.price_cents, p.currency),
               `${p.trial_days} d`,
               p.active ? 'yes' : 'no',
-              <span className="flex gap-1">
+              <span key="actions" className="flex gap-1">
                 <Button size="sm" variant="outline" onClick={() => setEditing({ plan: p, isNew: false })}>
                   Edit
                 </Button>

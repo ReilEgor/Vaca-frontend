@@ -17,11 +17,12 @@ function syncUser() {
     return
   }
   const roles = (token.realm_access?.roles ?? []) as string[]
+  const role = (['admin', 'manager'] as const).find((r) => roles.includes(r)) ?? 'user'
   useAuthStore.getState().setUser({
     id: token.sub ?? '',
     email: (token.email as string) ?? '',
     name: (token.name as string) || (token.preferred_username as string) || '',
-    role: roles.includes('admin') ? 'admin' : roles.includes('manager') ? 'manager' : 'user',
+    role,
   })
 }
 

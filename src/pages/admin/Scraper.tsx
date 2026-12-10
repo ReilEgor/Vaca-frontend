@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,6 +7,8 @@ import { Table } from '@/pages/admin/shared'
 import { dateTime, useAdminAction } from '@/pages/admin/utils'
 import { SourceStatsPanel } from '@/pages/admin/Vacancies'
 import { api, query } from '@/lib/api'
+
+const STATUS_TONES: Record<string, string> = { ok: 'text-success', partial: 'text-amber-600' }
 import type { RunEntry, SourceInfo } from '@/types/admin'
 
 // The journal is refreshed while the page is open, so a started run appears by itself.
@@ -30,7 +32,7 @@ export function ScraperSection() {
     refetchInterval: REFRESH_MS,
   })
 
-  const start = (event: FormEvent) => {
+  const start = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate({
       run: () => api.post('/catalog/runs', { keywords }),
@@ -87,7 +89,7 @@ export function ScraperSection() {
               dateTime(r.started_at),
               r.source,
               r.keywords?.join(' ') || 'newest',
-              <span className={r.status === 'ok' ? 'text-success' : r.status === 'partial' ? 'text-amber-600' : 'text-destructive'}>{r.status}</span>,
+              <span key="status" className={STATUS_TONES[r.status] ?? 'text-destructive'}>{r.status}</span>,
               r.found,
               r.requests,
               r.failed_requests,
@@ -96,11 +98,7 @@ export function ScraperSection() {
               r.errors?.length ? (
                 <details>
                   <summary className="cursor-pointer">{r.errors.length}</summary>
-                  {r.errors.map((e, i) => (
-                    <p key={i} className="max-w-xs break-all text-xs">
-                      {e}
-                    </p>
-                  ))}
+                  <p className="max-w-xs whitespace-pre-line break-all text-xs">{r.errors.join('\n')}</p>
                 </details>
               ) : (
                 '—'

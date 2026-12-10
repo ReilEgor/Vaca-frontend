@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,10 +14,10 @@ const SOURCE_TEXT: Record<ChannelSettings['token_source'], string> = {
   '': 'There is no bot token: messages are only written to the log.',
 }
 
-function TelegramForm({ settings }: { settings: ChannelSettings }) {
+function TelegramForm({ settings }: Readonly<{ settings: ChannelSettings }>) {
   const [form, setForm] = useState({ ...settings, telegram_token: '' })
   const action = useAdminAction('admin-channels')
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate(
       { run: () => api.put('/notifications/admin/channels', form), done: 'Channel settings saved' },
@@ -30,7 +30,7 @@ function TelegramForm({ settings }: { settings: ChannelSettings }) {
     <form onSubmit={submit} className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={form.telegram_enabled} onChange={(e) => setForm((f) => ({ ...f, telegram_enabled: e.target.checked }))} />
-        Deliver notifications through Telegram
+        <span>Deliver notifications through Telegram</span>
       </label>
       <Muted>While it is off, messages wait in the queue.</Muted>
       <div className="grid gap-3 md:grid-cols-2">
@@ -67,10 +67,10 @@ function TelegramForm({ settings }: { settings: ChannelSettings }) {
   )
 }
 
-function GatewayForm({ settings }: { settings: GatewaySettings }) {
+function GatewayForm({ settings }: Readonly<{ settings: GatewaySettings }>) {
   const [form, setForm] = useState({ ...settings, secret_key: '' })
   const action = useAdminAction('admin-gateway')
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate(
       { run: () => api.put('/billing/admin/gateway', form), done: 'Gateway settings saved' },
@@ -81,7 +81,7 @@ function GatewayForm({ settings }: { settings: GatewaySettings }) {
     <form onSubmit={submit} className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={form.enabled} onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))} />
-        Accept payments
+        <span>Accept payments</span>
       </label>
       <Muted>While it is off, no new charges are made; refunds still work.</Muted>
       <div className="grid gap-3 md:grid-cols-2">

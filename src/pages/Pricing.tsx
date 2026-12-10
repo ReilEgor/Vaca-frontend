@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,7 @@ const refresh = () =>
 
 // CardForm stands in for the hosted card form of a payment gateway. The sandbox creates a token locally;
 // the card number is never sent to the server.
-export function CardForm({ onAdded }: { onAdded: () => void }) {
+export function CardForm({ onAdded }: Readonly<{ onAdded: () => void }>) {
   const [number, setNumber] = useState('')
   const [expiry, setExpiry] = useState('')
 
@@ -44,7 +44,7 @@ export function CardForm({ onAdded }: { onAdded: () => void }) {
     onError: (error: Error) => toast.error(error.message),
   })
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     add.mutate()
   }
@@ -103,6 +103,10 @@ export function PricingPage() {
         {plans.data?.items.map((plan) => {
           const isCurrent = !!user && current === plan.code && (plan.code === 'default' || billing.data?.auto_renew)
           const trial = plan.trial_days > 0 && !billing.data?.trial_used
+          let action = 'Switch to Default'
+          if (isCurrent) action = 'Current Plan'
+          else if (trial) action = 'Start Free Trial'
+          else if (plan.price_cents) action = 'Subscribe'
           return (
             <Panel key={plan.code} title={`${plan.name} — ${price(plan)}`}>
               {trial && <p className="text-sm font-bold text-primary">{plan.trial_days}-day free trial</p>}
@@ -112,7 +116,7 @@ export function PricingPage() {
                 ))}
               </ul>
               <Button disabled={isCurrent || subscribe.isPending || checkout.isPending || (!!user && provider.isLoading)} onClick={() => choose(plan.code, trial)}>
-                {isCurrent ? 'Current Plan' : trial ? 'Start Free Trial' : plan.price_cents ? 'Subscribe' : 'Switch to Default'}
+                {action}
               </Button>
             </Panel>
           )
