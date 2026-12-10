@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { Bookmark, ChevronDown, Scale } from 'lucide-react'
@@ -38,9 +38,14 @@ async function save(v: Vacancy) {
 
 const LOGO_TONES = ['bg-[#dfe8ff] text-[#1f3d91]', 'bg-[#d9f2ea] text-[#0d5c46]', 'bg-[#fde8cf] text-[#7a4200]', 'bg-[#f3e2fb] text-[#6b2191]']
 
+function matchText(match: Vacancy['match']) {
+  if (!match) return ''
+  return match.percent === null ? 'Not enough data' : `${match.percent}%`
+}
+
 // CompanyLogo is a letter tile: the sources give no logos. The tone is stable per company.
-function CompanyLogo({ company }: { company: string }) {
-  const tone = LOGO_TONES[[...company].reduce((sum, c) => sum + c.charCodeAt(0), 0) % LOGO_TONES.length]
+function CompanyLogo({ company }: Readonly<{ company: string }>) {
+  const tone = LOGO_TONES[[...company].reduce((sum, c) => sum + (c.codePointAt(0) ?? 0), 0) % LOGO_TONES.length]
   return (
     <div aria-hidden className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] text-xl font-extrabold uppercase ${tone}`}>
       {company.charAt(0) || '?'}
@@ -48,12 +53,12 @@ function CompanyLogo({ company }: { company: string }) {
   )
 }
 
-function Salary({ value }: { value: string }) {
+function Salary({ value }: Readonly<{ value: string }>) {
   if (!value) return <span className="text-sm font-semibold text-muted-foreground">Salary not listed</span>
   return <span className="text-lg font-extrabold text-success">{value}</span>
 }
 
-function Skills({ skills }: { skills: string[] }) {
+function Skills({ skills }: Readonly<{ skills: string[] }>) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {skills.map((s) => (
@@ -66,13 +71,13 @@ function Skills({ skills }: { skills: string[] }) {
 }
 
 // Choice is a radio group: the catalog accepts one value per filter.
-function Choice({ legend, name, value, options, onChange }: {
+function Choice({ legend, name, value, options, onChange }: Readonly<{
   legend: string
   name: string
   value: string
   options: [string, string][]
   onChange: (event: { target: { value: string } }) => void
-}) {
+}>) {
   return (
     <fieldset className="space-y-2.5">
       <legend className="font-bold text-muted-foreground">{legend}</legend>
@@ -86,7 +91,7 @@ function Choice({ legend, name, value, options, onChange }: {
   )
 }
 
-function Actions({ vacancy }: { vacancy: Vacancy }) {
+function Actions({ vacancy }: Readonly<{ vacancy: Vacancy }>) {
   const { ids, toggle } = useCompareStore()
   const compared = ids.includes(vacancy.id)
   return (
@@ -148,7 +153,7 @@ export function VacanciesPage() {
 
   const set = (key: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: event.target.value }))
-  const apply = (event: FormEvent) => {
+  const apply = (event: SyntheticEvent) => {
     event.preventDefault()
     setFilters(draft)
     setPage(1)
@@ -382,7 +387,7 @@ export function ComparePage() {
   })
   const vacancies = results.flatMap((r) => (r.data ? [r.data] : []))
   const rows: [string, (v: Vacancy) => string][] = [
-    ['Match', (v) => (!v.match ? '' : v.match.percent === null ? 'Not enough data' : `${v.match.percent}%`)],
+    ['Match', (v) => matchText(v.match)],
     ['Company', (v) => v.company],
     ['Salary', (v) => v.salary],
     ['Location', (v) => v.location],

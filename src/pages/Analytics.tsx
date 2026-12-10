@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bars } from '@/components/Bars'
 import { Button } from '@/components/ui/button'
@@ -46,7 +46,7 @@ export function AnalyticsPage() {
   })
   const data = result.data
 
-  const apply = (event: FormEvent) => {
+  const apply = (event: SyntheticEvent) => {
     event.preventDefault()
     setFilters(draft)
   }
@@ -77,7 +77,7 @@ export function AnalyticsPage() {
       </form>
 
       <QueryState loading={result.isLoading} error={result.error} />
-      {data && data.trend.length === 0 && (
+      {data?.trend.length === 0 && (
         <div className="space-y-2">
           <Muted>Not enough data to build the charts for these filters.</Muted>
           <Button variant="outline" onClick={reset}>

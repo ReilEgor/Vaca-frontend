@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import type { Activity } from '@/types/admin'
 
 const PAGE = 20
 
-function UserDetails({ user, onClose }: { user: Profile; onClose: () => void }) {
+function UserDetails({ user, onClose }: Readonly<{ user: Profile; onClose: () => void }>) {
   const role = useAuthStore((s) => s.user?.role)
   const self = useAuthStore((s) => s.user?.id) === user.id
   const [days, setDays] = useState('7')
@@ -35,7 +35,7 @@ function UserDetails({ user, onClose }: { user: Profile; onClose: () => void }) 
     queryFn: () => api.get<List<Transaction>>(`/billing/manage/users/${user.id}/transactions?limit=50`),
   })
 
-  const grant = (event: FormEvent) => {
+  const grant = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate({
       run: () => api.post(`/billing/manage/users/${user.id}/grant`, { days: Number(days) }),
@@ -194,7 +194,7 @@ export function UsersSection() {
                 u.role,
                 u.plan,
                 u.status,
-                <Button size="sm" variant="outline" onClick={() => setSelected(u.id)}>
+                <Button key="open" size="sm" variant="outline" onClick={() => setSelected(u.id)}>
                   Open
                 </Button>,
               ])}

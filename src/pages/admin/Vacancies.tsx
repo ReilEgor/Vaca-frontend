@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,9 @@ const PAGE = 20
 // The opened vacancy is not refreshed: the editor closes after every change, and a deleted one is gone.
 const KEYS = ['admin-vacancies', 'admin-source-stats']
 
-export function SourceStatsPanel({ refetchInterval }: { refetchInterval?: number }) {
+const text = (value: unknown) => (typeof value === 'string' ? value : '')
+
+export function SourceStatsPanel({ refetchInterval }: Readonly<{ refetchInterval?: number }>) {
   const stats = useQuery({
     queryKey: ['admin-source-stats'],
     queryFn: () => api.get<{ items: SourceStats[] }>('/catalog/stats'),
@@ -45,7 +47,7 @@ const toForm = (v: CatalogVacancy) => ({
   description: v.description ?? '',
 })
 
-function Editor({ vacancy, onClose }: { vacancy: CatalogVacancy; onClose: () => void }) {
+function Editor({ vacancy, onClose }: Readonly<{ vacancy: CatalogVacancy; onClose: () => void }>) {
   const [form, setForm] = useState(() => toForm(vacancy))
   const action = useAdminAction(...KEYS)
   const history = useQuery({
@@ -55,7 +57,7 @@ function Editor({ vacancy, onClose }: { vacancy: CatalogVacancy; onClose: () => 
   })
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     // Only the changed fields are sent: an edited vacancy is no longer overwritten by the scraper.
     const before = toForm(vacancy)
@@ -131,8 +133,8 @@ function Editor({ vacancy, onClose }: { vacancy: CatalogVacancy; onClose: () => 
           rows={(history.data.items ?? []).map((c) => [
             dateTime(c.changed_at),
             c.actor === 'scraper' ? 'scraper' : 'staff',
-            String(c.previous.title ?? ''),
-            String(c.previous.salary ?? ''),
+            text(c.previous.title),
+            text(c.previous.salary),
           ])}
         />
       )}
@@ -142,11 +144,11 @@ function Editor({ vacancy, onClose }: { vacancy: CatalogVacancy; onClose: () => 
 
 const EMPTY_VACANCY = { title: '', company: '', location: '', salary: '', link: '', category: '', description: '' }
 
-function CreateForm({ onDone }: { onDone: () => void }) {
+function CreateForm({ onDone }: Readonly<{ onDone: () => void }>) {
   const [form, setForm] = useState(EMPTY_VACANCY)
   const action = useAdminAction(...KEYS)
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate({ run: () => api.post('/catalog/vacancies', form), done: 'Vacancy added' }, { onSuccess: onDone })
   }
@@ -171,7 +173,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
 function ArchivePanel() {
   const [days, setDays] = useState('30')
   const action = useAdminAction(...KEYS)
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     if (window.confirm(`Archive vacancies not seen for ${days} days?`)) {
       action.mutate({ run: () => api.post('/catalog/archive', { older_than_days: Number(days) }), done: 'Stale vacancies archived' })
@@ -238,7 +240,7 @@ export function VacanciesSection() {
                 v.company,
                 v.salary || '—',
                 v.source,
-                <Button size="sm" variant="outline" onClick={() => setSelected(v.id)}>
+                <Button key="edit" size="sm" variant="outline" onClick={() => setSelected(v.id)}>
                   Edit
                 </Button>,
               ])}

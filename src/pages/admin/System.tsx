@@ -22,7 +22,7 @@ export function SystemSection() {
           head={['Service', 'State', 'Since', 'Last check', 'Error']}
           rows={(services.data.items ?? []).map((s) => [
             s.name,
-            <span className={s.healthy ? 'font-bold text-success' : 'font-bold text-destructive'}>{s.healthy ? 'up' : 'down'}</span>,
+            <span key="state" className={s.healthy ? 'font-bold text-success' : 'font-bold text-destructive'}>{s.healthy ? 'up' : 'down'}</span>,
             dateTime(s.since),
             dateTime(s.checked_at),
             s.error ?? '—',

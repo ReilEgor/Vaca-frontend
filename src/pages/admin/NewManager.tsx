@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Muted, Panel } from '@/components/common'
@@ -19,7 +19,7 @@ const FIELDS = [
 export function NewManager() {
   const [form, setForm] = useState(EMPTY)
   const action = useAdminAction('admin-users')
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate({ run: () => api.post('/admin/managers', form), done: 'Manager account created' }, { onSuccess: () => setForm(EMPTY) })
   }

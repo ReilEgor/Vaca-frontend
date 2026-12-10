@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import type { PaymentMethod } from '@/types'
 
 // EditMethod renames a stored card and corrects its expiry date. The number is never stored, so
 // another card is added instead; the date of a card kept by the provider cannot be changed here.
-export function EditMethod({ method, onClose }: { method: PaymentMethod; onClose: () => void }) {
+export function EditMethod({ method, onClose }: Readonly<{ method: PaymentMethod; onClose: () => void }>) {
   const [label, setLabel] = useState(method.label)
   const [expiry, setExpiry] = useState(method.hosted ? '' : `${String(method.exp_month).padStart(2, '0')}/${method.exp_year}`)
 
@@ -27,7 +27,7 @@ export function EditMethod({ method, onClose }: { method: PaymentMethod; onClose
     onError: (error: Error) => toast.error(error.message),
   })
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     save.mutate()
   }

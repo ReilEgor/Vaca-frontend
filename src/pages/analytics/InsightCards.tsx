@@ -9,7 +9,7 @@ const signed = (value: number) => (value > 0 ? `+${value}` : String(value))
 type Card = 'growth' | 'leader' | 'trending'
 
 // InsightCards are the three cards under the dashboard; each opens its extended report.
-export function InsightCards({ insights }: { insights: Insights }) {
+export function InsightCards({ insights }: Readonly<{ insights: Insights }>) {
   const [open, setOpen] = useState<Card>()
   const { salary_growth: growth, market_leaders: leaders, trending } = insights
   const change = growth.change_percent
@@ -17,6 +17,11 @@ export function InsightCards({ insights }: { insights: Insights }) {
   const hasHistory = trending.some((t) => t.previous > 0)
   const top = trending[0]
 
+  const trendNote = () => {
+    if (!top) return 'No technologies in the last 30 days'
+    if (!hasHistory) return `${top.current} vacancies in 30 days; no earlier data to compare with yet`
+    return `${signed(top.current - top.previous)} vacancies against the 30 days before`
+  }
   const cards: { id: Card; title: string; value: string; note: string }[] = [
     {
       id: 'growth',
@@ -34,11 +39,7 @@ export function InsightCards({ insights }: { insights: Insights }) {
       id: 'trending',
       title: 'Trending Tech',
       value: top?.name ?? '—',
-      note: !top
-        ? 'No technologies in the last 30 days'
-        : hasHistory
-          ? `${signed(top.current - top.previous)} vacancies against the 30 days before`
-          : `${top.current} vacancies in 30 days; no earlier data to compare with yet`,
+      note: trendNote(),
     },
   ]
 

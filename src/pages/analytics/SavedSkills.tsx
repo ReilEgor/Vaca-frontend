@@ -28,7 +28,7 @@ export function SavedSkills() {
   return (
     <Panel title="Most popular skills in your saved jobs">
       <QueryState loading={result.isLoading} error={result.error} />
-      {data && data.saved === 0 && (
+      {data?.saved === 0 && (
         <Muted>
           Save vacancies on the <Link className="underline" to="/vacancies">Vacancies</Link> page to see what they ask for.
         </Muted>

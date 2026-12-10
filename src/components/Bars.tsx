@@ -1,5 +1,5 @@
 // Bars is a single-series horizontal bar chart: one hue, the value printed next to each bar.
-export function Bars({ rows, unit }: { rows: { label: string; value: number; note?: string }[]; unit: string }) {
+export function Bars({ rows, unit }: Readonly<{ rows: { label: string; value: number; note?: string }[]; unit: string }>) {
   const max = Math.max(1, ...rows.map((r) => r.value))
   return (
     <ul className="space-y-2">

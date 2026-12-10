@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,7 @@ function Broadcast() {
   const [form, setForm] = useState({ plan: '', title: '', body: '' })
   const action = useAdminAction('admin-log', 'admin-delivery')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     const audience = form.plan ? `users on the ${form.plan} plan` : 'all users'
     if (!window.confirm(`Send this message to ${audience} with Telegram connected?`)) return
@@ -50,7 +50,7 @@ function Broadcast() {
   )
 }
 
-function TemplateEditor({ name, saved }: { name: string; saved: string }) {
+function TemplateEditor({ name, saved }: Readonly<{ name: string; saved: string }>) {
   const [body, setBody] = useState(saved)
   const action = useAdminAction('admin-template')
   return (

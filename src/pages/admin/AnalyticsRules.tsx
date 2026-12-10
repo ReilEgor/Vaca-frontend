@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,7 @@ const NUMBERS = [
   { key: 'refresh_minutes', label: 'Recalculate every, minutes', min: 1, max: 1440 },
 ] as const
 
-function RulesForm({ rules, sources }: { rules: AnalyticsRules; sources: string[] }) {
+function RulesForm({ rules, sources }: Readonly<{ rules: AnalyticsRules; sources: string[] }>) {
   const [form, setForm] = useState(rules)
   const action = useAdminAction(...KEYS)
   const toggle = (source: string) =>
@@ -27,7 +27,7 @@ function RulesForm({ rules, sources }: { rules: AnalyticsRules; sources: string[
         ? f.excluded_sources.filter((s) => s !== source)
         : [...f.excluded_sources, source],
     }))
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate({ run: () => api.put('/analytics/rules', form), done: 'Rules saved and statistics recalculated' })
   }
@@ -54,7 +54,7 @@ function RulesForm({ rules, sources }: { rules: AnalyticsRules; sources: string[
           checked={form.include_archived}
           onChange={(e) => setForm((f) => ({ ...f, include_archived: e.target.checked }))}
         />
-        Count archived vacancies
+        <span>Count archived vacancies</span>
       </label>
       <fieldset className="space-y-2 text-sm">
         <legend className="font-medium">Leave these sources out of the statistics</legend>

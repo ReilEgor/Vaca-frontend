@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Route, Routes } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -32,7 +32,7 @@ function useAction(...keys: string[]) {
   })
 }
 
-function SettingsForm({ profile }: { profile: Profile }) {
+function SettingsForm({ profile }: Readonly<{ profile: Profile }>) {
   const [form, setForm] = useState({
     display_name: profile.display_name,
     stack: profile.tech_stack.join(', '),
@@ -44,7 +44,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
   const action = useAction('profile')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate(async () => {
       await api.patch('/users/me', {
@@ -157,7 +157,7 @@ function Account() {
   )
 }
 
-function SettingsPanel({ settings }: { settings: NotificationSettings }) {
+function SettingsPanel({ settings }: Readonly<{ settings: NotificationSettings }>) {
   const [form, setForm] = useState(settings)
   const action = useAction('settings')
   const toggle = (type: string) =>
@@ -185,7 +185,7 @@ function SettingsPanel({ settings }: { settings: NotificationSettings }) {
       ))}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={form.muted} onChange={(e) => setForm((f) => ({ ...f, muted: e.target.checked }))} />
-        Pause all notifications
+        <span>Pause all notifications</span>
       </label>
       <Button onClick={() => action.mutate(() => api.put('/users/me/notification-settings', form))}>Save</Button>
     </Panel>
@@ -201,7 +201,7 @@ function Notifications() {
   const history = useQuery({ queryKey: ['notifications'], queryFn: () => api.get<List<Notification>>('/notifications') })
   const [form, setForm] = useState({ keyword: '', location: '', min_salary: '' })
   const action = useAction('subscriptions')
-  const add = (event: FormEvent) => {
+  const add = (event: SyntheticEvent) => {
     event.preventDefault()
     action.mutate(async () => {
       await api.post('/users/me/subscriptions', { ...form, min_salary: Number(form.min_salary) || 0 })
@@ -248,7 +248,7 @@ function Notifications() {
   )
 }
 
-function Library({ kind, title }: { kind: 'saved' | 'history'; title: string }) {
+function Library({ kind, title }: Readonly<{ kind: 'saved' | 'history'; title: string }>) {
   const list = useQuery({ queryKey: [kind], queryFn: () => api.get<List<VacancyRef>>(`/users/me/${kind}?limit=100`) })
   const action = useAction(kind)
   return (

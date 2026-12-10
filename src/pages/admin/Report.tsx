@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,8 @@ const initial = () => {
 // csvCell quotes a value and keeps a spreadsheet from reading it as a formula.
 const csvCell = (value: string | number) => {
   const text = String(value)
-  return `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text
+  return `"${safe.replaceAll('"', '""')}"`
 }
 
 function download(report: Report) {
@@ -47,7 +48,7 @@ export function ReportSection() {
   const [filters, setFilters] = useState(draft)
   const report = useQuery({ queryKey: ['admin-report', filters], queryFn: () => api.get<Report>(`/analytics/report${query(filters)}`) })
   const set = (key: keyof typeof draft) => (e: { target: { value: string } }) => setDraft((d) => ({ ...d, [key]: e.target.value }))
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     setFilters(draft)
   }
