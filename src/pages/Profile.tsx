@@ -87,6 +87,12 @@ function Account() {
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.get<Profile>('/users/me') })
   const [code, setCode] = useState<{ code: string; expires_at: string }>()
   const action = useAction('profile')
+  const bot = useQuery({
+    queryKey: ['telegram-bot'],
+    queryFn: () => api.get<{ username: string }>('/notifications/bot'),
+    enabled: !!code,
+  })
+  const botName = bot.data?.username
   const p = profile.data
   if (!p) return <QueryState loading={profile.isLoading} error={profile.error} />
 
@@ -121,10 +127,18 @@ function Account() {
             >
               Connect Telegram
             </Button>
+            {code && botName && (
+              <Button asChild variant="outline">
+                <a href={`https://t.me/${botName}?start=${code.code}`} target="_blank" rel="noreferrer">
+                  Open @{botName} in Telegram
+                </a>
+              </Button>
+            )}
             {code && (
               <p className="text-sm">
-                Send <code className="font-bold">/start {code.code}</code> to the bot before{' '}
-                {new Date(code.expires_at).toLocaleTimeString()}, then reload this page.
+                {botName ? 'Press Start there, or send' : 'Send'} <code className="font-bold">/start {code.code}</code> to{' '}
+                {botName ? `@${botName}` : 'the bot'} before {new Date(code.expires_at).toLocaleTimeString()}, then reload this
+                page.
               </p>
             )}
           </>
